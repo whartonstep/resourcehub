@@ -63,7 +63,6 @@ const PROGRAMS = [
     blurb: '“There are so many great events, but I don’t know which ones to go to” is a feeling every first-year student knows. This panel brings together WH 1010/2010 TAs, a peer advisor, a Student Leadership Board (SLB) member, and a first-year moderator: all students who are uniquely suited to help first-years choose the events, programs, and classes that fit their personal values.\n\nThrough this first-year-led discussion, students will find their own direction and build community around a shared, and sometimes vulnerable, experience. Everyone is welcome, and bao buns will be provided!',
     links: [['RSVP', 'https://groups.wharton.upenn.edu/w/_/_/events/d2hhcnRvbjpFdmVudDoxMjY0MDE=']],
     image: ['images/20261117_ce_explore-and-apply.png', 'Flyer: Explore & Apply: Crafting Your Wharton Journey. Tues, Nov. 17, 6:30 pm, JMHH G50. A panel discussion around the shared, sometimes vulnerable, experience of choosing events, programs, and classes that fit your personal values. Food provided.'] },
-  { title: 'Next Gen Interview Workshop', committee: 'ap', stage: 1, when: 'January' },
   { title: 'Research Symposium', committee: 'ap', stage: 1, when: 'Spring', note: 'Utsav asked A&P to run it. Moved to next semester.' },
   { title: 'Philly Trek: Five Below (rescheduled)', committee: 'ap', stage: 2, when: 'Spring, TBD',
     note: 'Rescheduled from Nov 5. For first- and second-years.',
