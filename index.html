@@ -111,6 +111,15 @@
     .pill-marketing { background: #C6EBC4; color: #14501A; }
     .pill-directors { background: #0C447C; color: #fff; }
 
+    .rt-banner { max-width: 1280px; margin: 0 auto 16px; background: #eef4fb; border: 1px solid #B5D4F4; border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+    .rt-banner[hidden] { display: none; }
+    .rt-banner button { background: #0C447C; color: #fff; border: none; border-radius: 999px; padding: 7px 14px; font: 700 13px/1 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+    .rt-banner button:hover { background: #185FA5; }
+    .rt-list { list-style: none; margin: 0; padding: 0; }
+    .rt-list li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid #e8e8e8; }
+    .rt-list li:last-child { border-bottom: none; }
+    .rt-list .rt-when { font-weight: 700; color: #185FA5; font-size: 13px; }
+    .rt-list .rt-past { opacity: 0.5; }
     .cal-body { display: flex; flex-direction: column; }
     #cal { flex: 1; display: flex; flex-direction: column; }
     .cal-frame { width: 100%; flex: 1; min-height: 520px; border: 1px solid #e8e8e8; }
@@ -179,6 +188,11 @@
 <img class="logo" src="images/step-logo.jpg" alt="Wharton, University of Pennsylvania – STEP: Successful Transition and Empowerment Program" />
 <h1>STEP Internal Resource Hub</h1>
 <p class="subtitle">Links, Deadlines, &amp; Cohort Standings</p>
+
+<div class="rt-banner" id="rt-banner" hidden>
+  <span><strong>Spring recruitment timeline</strong>: key dates from January through April.</span>
+  <button type="button" id="rt-open">See timeline</button>
+</div>
 
 <div class="board">
 
@@ -326,6 +340,15 @@
 </div>
 
 <p class="footer">This is a student-run page, not an official Wharton site. To request edits or report a broken link, contact <a href="mailto:ndorazio@wharton.upenn.edu">Nicolas</a>.<br />Updated at least twice a week.</p>
+
+<dialog class="prog-dialog" id="rt-dialog" aria-labelledby="rt-title">
+  <button class="prog-dialog-close" type="button" aria-label="Close">×</button>
+  <div class="prog-dialog-body">
+    <div class="prog-dialog-head"><h2 id="rt-title">Spring recruitment timeline</h2></div>
+    <ul class="rt-list" id="rt-list"></ul>
+    <p class="prog-dialog-foot">Dates may shift. Check back here for updates.</p>
+  </div>
+</dialog>
 
 <dialog class="prog-dialog" id="prog-dialog" aria-labelledby="prog-dialog-title">
   <button class="prog-dialog-close" type="button" aria-label="Close">×</button>
@@ -510,6 +533,33 @@ progList.addEventListener('keydown', e => {
 });
 progDialog.querySelector('.prog-dialog-close').addEventListener('click', () => progDialog.close());
 progDialog.addEventListener('click', e => { if (e.target === progDialog) progDialog.close(); }); // click outside the box
+
+// Spring recruitment timeline (temporary: banner disappears after hideAfter)
+const RECRUITMENT = {
+  hideAfter: '2027-04-04',
+  items: [
+    { when: 'Jan 11–15', end: '2027-01-15', text: 'Tri-Chair interviews' },
+    { when: 'Fri, Jan 15', end: '2027-01-15', text: 'Tri-Chair decisions released' },
+    { when: 'Jan 25–Feb 5', end: '2027-02-05', text: 'Committee Chair application window' },
+    { when: 'Feb 8–19', end: '2027-02-19', text: 'Committee Chair interviews' },
+    { when: 'Mon, Feb 22', end: '2027-02-22', text: 'Final decision for SLB' },
+    { when: 'Feb 22–Mar 5', end: '2027-03-05', text: 'Chairs coordinate onboarding with their successors' },
+    { when: 'Fri, Mar 19', end: '2027-03-19', text: 'Committee Member application' },
+    { when: 'Mar 21–Apr 3', end: '2027-04-03', text: 'E/CD recruiting' },
+    { when: 'Mar 21–26', end: '2027-03-26', text: 'Interviews for committees' },
+    { when: 'Fri, Mar 26', end: '2027-03-26', text: 'Committee decisions released' },
+    { when: 'Sat, Apr 10', end: '2027-04-10', text: 'Proposed training day (tentative)' }
+  ]
+};
+if (new Date(RECRUITMENT.hideAfter + 'T23:59:59') >= now) {
+  const rtDialog = document.getElementById('rt-dialog');
+  document.getElementById('rt-banner').hidden = false;
+  document.getElementById('rt-list').innerHTML = RECRUITMENT.items.map(i =>
+    `<li class="${new Date(i.end + 'T23:59:59') < now ? 'rt-past' : ''}"><span class="rt-when">${i.when}</span><span>${i.text}</span></li>`).join('');
+  document.getElementById('rt-open').addEventListener('click', () => rtDialog.showModal());
+  rtDialog.querySelector('.prog-dialog-close').addEventListener('click', () => rtDialog.close());
+  rtDialog.addEventListener('click', e => { if (e.target === rtDialog) rtDialog.close(); });
+}
 
 // Calendar
 const cal = document.getElementById('cal');
