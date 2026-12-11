@@ -585,7 +585,7 @@ if (CONFIG.editorUrl) {
   function renderBar() {
     bar.hidden = !session;
     document.body.classList.toggle('ed-signed-in', !!session);
-    if (session) document.getElementById('ed-bar-text').textContent = `Editor mode: signed in as ${session.name}. Changes you make here go live.`;
+    if (session) document.getElementById('ed-bar-text').innerHTML = `Editor mode: signed in as <strong>${escapeText(session.name)}</strong>. Changes you make here go live.`;
   }
   const touch = () => { if (session) { session.at = Date.now(); sessionStorage.setItem('hubEditor', JSON.stringify(session)); } };
   function signOut() { sessionStorage.removeItem('hubEditor'); session = null; renderBar(); }
