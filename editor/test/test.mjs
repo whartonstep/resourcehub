@@ -93,6 +93,11 @@ await t('wrong password / unknown name rejected', async () => {
   assert.equal((await call({ name: 'Bob', password: 'adminpw', action: 'login' })).status, 401);
   assert.equal((await call({ action: 'list' })).status, 401);
 });
+await t('broken EDITORS secret is reported as a setup problem', async () => {
+  reset(); const saved = env.EDITORS;
+  for (const bad of ['', '{"Nicolas": "pw",}', '["a"]', '{}', undefined]) { env.EDITORS = bad; const r = await call({ ...A, action: 'login' }); assert.equal(r.status, 500); assert.match((await r.json()).error, /EDITORS/); }
+  env.EDITORS = saved;
+});
 await t('login: member vs admin (name case-insensitive)', async () => {
   reset();
   assert.equal((await j(await call({ ...M, action: 'login' }))).admin, false);

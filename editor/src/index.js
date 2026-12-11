@@ -34,7 +34,9 @@ async function sameSecret(a, b) {
 // EDITORS is a secret: {"Nicolas": "password", "Jane": "password"}. ADMINS (a var) lists who may delete and undo.
 async function signIn(body, env) {
   let editors;
-  try { editors = JSON.parse(env.EDITORS || '{}'); } catch (e) { return null; }
+  try { editors = JSON.parse(env.EDITORS || ''); } catch (e) { editors = null; }
+  // A broken or missing EDITORS secret is a setup problem, not a wrong password, so say so
+  if (!editors || typeof editors !== 'object' || Array.isArray(editors) || !Object.keys(editors).length) return 'misconfigured';
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const password = typeof body.password === 'string' ? body.password : '';
   // Always run a comparison so a wrong name and a wrong password take the same time
@@ -122,6 +124,7 @@ export default {
     if (!body || typeof body !== 'object') return json({ error: 'Bad request.' }, 400, headers);
 
     const user = await signIn(body, env);
+    if (user === 'misconfigured') return json({ error: "Logins aren't set up correctly on the server (the EDITORS secret is missing or isn't valid JSON). Tell Nicolas." }, 500, headers);
     if (!user) return json({ error: 'Wrong name or password.' }, 401, headers);
 
     try {
