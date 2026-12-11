@@ -23,7 +23,7 @@ Runs on Cloudflare's Workers Free plan and GitHub. No AI and no API calls, so no
    - Resource owner: `whartonstep` (if the org asks for approval, approve it in the org's settings).
    - Repository access: **Only select repositories** → `resourcehub`.
    - Permissions: **Contents: Read and write**. Nothing else.
-   - Expiration: pick the longest allowed and **write the date here: ________**. When it expires the editor quietly stops working until you make a new token and rerun step 3.
+   - Expiration: pick the longest allowed and **the current token was made Dec 11, 2026 with a 365-day expiry, so it runs out around Dec 11, 2027 (exact date: github.com/settings/personal-access-tokens).** When it expires the editor quietly stops working until you make a new token and rerun step 3.
 2. **Optional email alerts** (an email to you on every change): make a free account at https://resend.com, create an API key, and keep the key. Free plan, no card. (Resend's test sender can only email the account's own address, which is what you want.)
 3. **Passwords.** Pick a name and a password for each board member (the name must match what they type). Names are not case sensitive. From this folder:
 
