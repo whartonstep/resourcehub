@@ -1,0 +1,22 @@
+{
+  // Cloudflare Worker behind the event editor on the resource hub (Edit button on event popups).
+  // Setup and deploy steps are in editor/README.md. Runs on the Workers Free plan; no AI, no API charges.
+  "name": "step-hub-editor",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+
+  // At most 10 requests a minute from one IP, which also limits password guessing
+  "ratelimits": [
+    { "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+  ],
+
+  "vars": {
+    // Only the hub (and a local copy for testing) can call the editor
+    "ALLOWED_ORIGINS": "https://whartonstep.github.io,http://localhost:8765",
+    "REPO": "whartonstep/resourcehub",
+    "BRANCH": "main",
+    // Who may delete events and undo the last change (names must match the EDITORS secret)
+    "ADMINS": "Nicolas"
+  }
+  // Secrets (set with `npx wrangler secret put NAME`): EDITORS, GITHUB_TOKEN, and optionally RESEND_API_KEY + ALERT_EMAIL
+}

@@ -120,6 +120,25 @@
     .rt-list li:last-child { border-bottom: none; }
     .rt-list .rt-when { font-weight: 700; color: #185FA5; font-size: 13px; }
     .rt-list .rt-past { opacity: 0.5; }
+    .ed-add { margin-top: 10px; background: none; border: 1px dashed #185FA5; color: #185FA5; border-radius: 7px; padding: 6px 10px; font: 700 13px/1 inherit; font-family: inherit; cursor: pointer; width: 100%; }
+    .ed-add:hover { background: #f4f7fb; }
+    .ed-edit { background: none; border: 1px solid #185FA5; color: #185FA5; border-radius: 999px; padding: 5px 12px; font: 700 13px/1 inherit; font-family: inherit; cursor: pointer; margin-top: 12px; }
+    .ed-edit:hover { background: #f4f7fb; }
+    .ed-form label { display: block; font-weight: 700; font-size: 13px; color: #0C447C; margin: 12px 0 3px; }
+    .ed-form .ed-hint { font-weight: 400; color: #777; font-size: 12px; }
+    .ed-form input[type=text], .ed-form input[type=password], .ed-form input[type=date], .ed-form select, .ed-form textarea { width: 100%; font: 14px/1.35 inherit; font-family: inherit; padding: 7px 9px; border: 1px solid #bbb; border-radius: 7px; background: #fff; }
+    .ed-form textarea { resize: vertical; }
+    .ed-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ed-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .ed-link span { font-size: 12px; color: #555; white-space: nowrap; }
+    .ed-error { background: #fbeaea; color: #990000; border-radius: 7px; padding: 8px 10px; margin-top: 12px; font-size: 13px; }
+    .ed-ok { background: #e7f5e9; color: #14501A; border-radius: 7px; padding: 8px 10px; margin-top: 12px; font-size: 13px; }
+    .ed-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center; }
+    .ed-actions button { font: 700 14px/1 inherit; font-family: inherit; border-radius: 8px; padding: 9px 16px; cursor: pointer; border: 1px solid #0C447C; background: #fff; color: #0C447C; }
+    .ed-actions button.primary { background: #0C447C; color: #fff; }
+    .ed-actions button.danger { border-color: #990000; color: #990000; margin-left: auto; }
+    .ed-actions button:disabled { opacity: 0.6; cursor: default; }
+    .ed-who { font-size: 12px; color: #777; margin-top: 12px; }
     .cal-body { display: flex; flex-direction: column; }
     #cal { flex: 1; display: flex; flex-direction: column; }
     .cal-frame { width: 100%; flex: 1; min-height: 520px; border: 1px solid #e8e8e8; }
@@ -229,6 +248,7 @@
     <div class="cell-head">Future Programming at a Glance</div>
     <div class="cell-body">
       <div id="prog-list"></div>
+      <button class="ed-add" id="ed-add" type="button" hidden>+ Add an event</button>
     </div>
   </section>
   </div>
@@ -350,6 +370,11 @@
   </div>
 </dialog>
 
+<dialog class="prog-dialog" id="ed-dialog" aria-labelledby="ed-title">
+  <button class="prog-dialog-close" type="button" aria-label="Close">×</button>
+  <div class="prog-dialog-body"></div>
+</dialog>
+
 <dialog class="prog-dialog" id="prog-dialog" aria-labelledby="prog-dialog-title">
   <button class="prog-dialog-close" type="button" aria-label="Close">×</button>
   <div class="prog-dialog-body"></div>
@@ -398,7 +423,9 @@ const CONFIG = {
   // Columns can move: the page finds the cohort names anywhere in a row and reads the column headed "Total"
   cohortCsvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQlzjumOr3BCh4zsM7pEuQukxNJYGh7MWYFDFX0FNkYaxAwubHBNiOgTI_QZqIbphrCVDzQNaOIUn-v/pub?output=csv',
   // "Ask STEP" chat bot: paste the Cloudflare Worker address here (see chatbot/README.md). Leave empty to hide the chat button
-  chatbotUrl: 'https://step-hub-bot.stepresourcehub.workers.dev'
+  chatbotUrl: 'https://step-hub-bot.stepresourcehub.workers.dev',
+  // Event editor Worker (see editor/README.md). Leave empty to hide the Edit and Add buttons.
+  editorUrl: ''
 };
 
 const TOWNHALLS = [
@@ -493,23 +520,27 @@ if (!live.length) {
 }
 
 // Future programming
-const progs = PROGRAMS.filter(p => !p.date || new Date(p.date + 'T23:59:59') >= now)
-  .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
 const stageOf = p => Math.min(Math.max(p.stage, 1), STAGES.length);
 const stageBars = p => STAGES.map((s, i) => `<span class="${i < stageOf(p) ? 'on' : ''}${i === stageOf(p) - 1 ? ' now' : ''}">${s}</span>`).join('');
 const committeePill = p => COMMITTEES[p.committee] ? `<span class="pill pill-${p.committee}">${COMMITTEES[p.committee]}</span>` : '';
 const progList = document.getElementById('prog-list');
-progList.innerHTML = progs.length ? progs.map((p, i) => `<div class="prog-item" role="button" tabindex="0" data-i="${i}" aria-haspopup="dialog" aria-label="${p.title}: see details">
-    <div class="prog-top"><span>${committeePill(p)}<span class="prog-title">${p.title}</span></span><span class="prog-when">${p.when || ''}</span></div>
+const escapeText = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let progs = [];
+function renderProgs(all) {
+  progs = all.filter(p => !p.date || new Date(p.date + 'T23:59:59') >= now)
+    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  progList.innerHTML = progs.length ? progs.map((p, i) => `<div class="prog-item" role="button" tabindex="0" data-i="${i}" aria-haspopup="dialog" aria-label="${escapeText(p.title)}: see details">
+    <div class="prog-top"><span>${committeePill(p)}<span class="prog-title">${escapeText(p.title)}</span></span><span class="prog-when">${escapeText(p.when || '')}</span></div>
     ${p.note ? `<div class="prog-note">${p.note}</div>` : ''}
     <div class="stages" aria-label="Stage: ${STAGES[stageOf(p) - 1]}">${stageBars(p)}</div>
   </div>`).join('') : '<p class="note" style="margin: 0;">Nothing on the books yet.</p>';
+}
+renderProgs(PROGRAMS);
 
 // Event details pop-up
 const progDialog = document.getElementById('prog-dialog');
-const escapeText = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-const plainNote = p => p.note ? p.note.replace(/<[^>]+>/g, '') : '';
+const decodeEntities = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[e]));
+const plainNote = p => p.note ? decodeEntities(p.note.replace(/<[^>]+>/g, '')) : '';
 function openEvent(p) {
   const row = (label, value) => `<dt>${label}</dt><dd${value ? '' : ' class="missing"'}>${value ? escapeText(value) : 'Not listed yet'}</dd>`;
   const blurb = p.blurb ? p.blurb.split(/\n\s*\n/).map(par => `<p>${escapeText(par)}</p>`).join('') : '';
@@ -523,6 +554,7 @@ function openEvent(p) {
     ${p.image ? `<img class="prog-flyer" src="${escapeText(p.image[0])}" alt="${escapeText(p.image[1])}" loading="lazy">` : ''}
     ${blurb ? `<h3>Details</h3>${blurb}` : ''}
     ${links ? `<div class="prog-links">${links}</div>` : ''}
+    ${CONFIG.editorUrl && p.id ? `<button class="ed-edit" type="button" data-id="${escapeText(p.id)}">Edit this event</button>` : ''}
     <p class="prog-dialog-foot">Questions? Ask the ${COMMITTEES[p.committee] || 'event'} committee or anyone on the SLB.</p>`;
   progDialog.showModal();
 }
@@ -533,6 +565,159 @@ progList.addEventListener('keydown', e => {
 });
 progDialog.querySelector('.prog-dialog-close').addEventListener('click', () => progDialog.close());
 progDialog.addEventListener('click', e => { if (e.target === progDialog) progDialog.close(); }); // click outside the box
+
+// Event editor: signed-in board members add or edit events (talks to the editor Worker, see editor/README.md)
+if (CONFIG.editorUrl) {
+  const edDialog = document.getElementById('ed-dialog');
+  const edBody = edDialog.querySelector('.prog-dialog-body');
+  const addBtn = document.getElementById('ed-add');
+  addBtn.hidden = false;
+  let session = null;           // { name, password, admin } kept for this browser tab only
+  try { session = JSON.parse(sessionStorage.getItem('hubEditor')); } catch (e) {}
+  let fresh = null;             // latest { programs, committees } from the Worker
+
+  const call = async (action, extra = {}) => {
+    const r = await fetch(CONFIG.editorUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: session && session.name, password: session && session.password, action, ...extra })
+    });
+    const data = await r.json().catch(() => ({ error: 'Something went wrong. Try again.' }));
+    if (!r.ok) { const e = new Error(data.error || 'Something went wrong.'); e.status = r.status; throw e; }
+    return data;
+  };
+  const show = html => { edBody.innerHTML = html; if (!edDialog.open) edDialog.showModal(); };
+  const msg = (cls, text) => { const m = edBody.querySelector('.ed-msg'); if (m) m.innerHTML = text ? `<div class="${cls}">${escapeText(text)}</div>` : ''; };
+
+  function loginView(next) {
+    show(`<div class="prog-dialog-head"><h2 id="ed-title">Sign in to edit events</h2></div>
+      <form class="ed-form" id="ed-login">
+        <label for="ed-name">Your name</label><input type="text" id="ed-name" autocomplete="username" required>
+        <label for="ed-pass">Password</label><input type="password" id="ed-pass" autocomplete="current-password" required>
+        <div class="ed-msg"></div>
+        <div class="ed-actions"><button class="primary" type="submit">Sign in</button></div>
+        <p class="ed-who">Board members only. Ask Nicolas for a password.</p>
+      </form>`);
+    edBody.querySelector('#ed-login').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button'); btn.disabled = true;
+      session = { name: edBody.querySelector('#ed-name').value, password: edBody.querySelector('#ed-pass').value };
+      try {
+        const r = await call('login');
+        session = { name: r.name, password: session.password, admin: r.admin };
+        sessionStorage.setItem('hubEditor', JSON.stringify(session));
+        next();
+      } catch (err) { session = null; btn.disabled = false; msg('ed-error', err.message); }
+    });
+  }
+
+  const stageLabels = STAGES.map((s, i) => `${i + 1} · ${s}`);
+  const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${escapeText(v)}"${String(v) === String(cur) ? ' selected' : ''}>${escapeText(l)}</option>`).join('')}</select>`;
+  const field = (id, label, val, { area = 0, hint = '', type = 'text', max } = {}) =>
+    `<label for="${id}">${label}${hint ? ` <span class="ed-hint">${hint}</span>` : ''}</label>` +
+    (area ? `<textarea id="${id}" rows="${area}"${max ? ` maxlength="${max}"` : ''}>${escapeText(val || '')}</textarea>`
+          : `<input type="${type}" id="${id}" value="${escapeText(val || '')}"${max ? ` maxlength="${max}"` : ''}>`);
+
+  function formView(ev) {
+    const isNew = !ev;
+    const p = ev || { committee: '', stage: 1, links: [] };
+    const links = [...(p.links || [])]; while (links.length < 4) links.push(['', '']);
+    const original = { ...p, note: plainNote(p) };
+    show(`<div class="prog-dialog-head"><h2 id="ed-title">${isNew ? 'Add an event' : 'Edit event'}</h2></div>
+      <form class="ed-form" id="ed-form" novalidate>
+        ${field('f-title', 'Title', p.title, { max: 120 })}
+        <div class="ed-row2"><div><label for="f-committee">Committee</label>${sel('f-committee', [['', 'Pick one'], ...Object.entries(COMMITTEES).map(([k, v]) => [k, decodeEntities(v)])], p.committee)}</div>
+          <div><label for="f-stage">Stage</label>${sel('f-stage', stageLabels.map((l, i) => [i + 1, l]), p.stage)}</div></div>
+        <div class="ed-row2"><div>${field('f-date', 'Date', p.date, { type: 'date', hint: '(blank if not set)' })}</div>
+          <div>${field('f-when', 'When, as shown', p.when, { hint: 'e.g. Fri, Jan 22, 11:30 am–1 pm', max: 80 })}</div></div>
+        ${field('f-who', 'Who', p.who, { max: 300 })}
+        ${field('f-where', 'Where', p.where, { max: 300, hint: 'say TBD if not set' })}
+        ${field('f-what', 'What', p.what, { area: 2, max: 500 })}
+        ${field('f-why', 'Why', p.why, { area: 2, max: 400 })}
+        ${field('f-blurb', 'Details', p.blurb, { area: 6, max: 3000, hint: '(blank line between paragraphs)' })}
+        ${field('f-note', 'Short note on the list', original.note, { area: 2, max: 400, hint: '(plain text; links go below)' })}
+        <label>Links <span class="ed-hint">(https:// only; tick “hub only” to hide from non-board pages)</span></label>
+        ${links.map((l, i) => `<div class="ed-link"><input type="text" data-k="label" placeholder="Label" value="${escapeText(l[0])}" aria-label="Link ${i + 1} label"><input type="text" data-k="url" placeholder="https://…" value="${escapeText(l[1])}" aria-label="Link ${i + 1} address"><span><input type="checkbox" data-k="internal"${l[2] === 'internal' ? ' checked' : ''}> hub only</span></div>`).join('')}
+        <div class="ed-msg"></div>
+        <div class="ed-actions">
+          <button class="primary" type="submit">${isNew ? 'Add event' : 'Save changes'}</button>
+          <button type="button" id="ed-cancel">Cancel</button>
+          ${!isNew && session.admin ? '<button type="button" class="danger" id="ed-delete">Delete</button>' : ''}
+        </div>
+        <p class="ed-who">Signed in as ${escapeText(session.name)}. Changes go live on the hub right away. <a href="#" id="ed-signout">Sign out</a>${session.admin ? ' · <a href="#" id="ed-undo">Undo last change</a>' : ''}</p>
+      </form>`);
+    const $ = id => edBody.querySelector('#' + id);
+    const collect = () => {
+      const links = [...edBody.querySelectorAll('.ed-link')].map(row => [
+        row.querySelector('[data-k=label]').value.trim(), row.querySelector('[data-k=url]').value.trim(),
+        row.querySelector('[data-k=internal]').checked ? 'internal' : undefined
+      ]).filter(l => l[0] || l[1]).map(l => l[2] ? l : [l[0], l[1]]);
+      return { title: $('f-title').value, committee: $('f-committee').value, stage: Number($('f-stage').value), date: $('f-date').value,
+        when: $('f-when').value, who: $('f-who').value, where: $('f-where').value, what: $('f-what').value, why: $('f-why').value,
+        blurb: $('f-blurb').value, note: $('f-note').value, links };
+    };
+    $('ed-cancel').addEventListener('click', () => edDialog.close());
+    $('ed-signout').addEventListener('click', e => { e.preventDefault(); sessionStorage.removeItem('hubEditor'); session = null; edDialog.close(); });
+    const undo = $('ed-undo');
+    if (undo) undo.addEventListener('click', async e => {
+      e.preventDefault();
+      if (!confirm('Undo the most recent change to the events list?')) return;
+      try { const r = await call('undo'); renderProgs(r.programs); fresh = null; edDialog.close(); alert('Undone.'); }
+      catch (err) { msg('ed-error', err.message); }
+    });
+    const del = $('ed-delete');
+    if (del) del.addEventListener('click', async () => {
+      if (!confirm(`Delete "${p.title}"? An admin can undo this right after, but not later.`)) return;
+      try { const r = await call('delete', { id: p.id }); renderProgs(r.programs); fresh = null; edDialog.close(); }
+      catch (err) { msg('ed-error', err.message); }
+    });
+    $('ed-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const vals = collect(); const event = {};
+      // Send only what changed, so untouched fields (and their original formatting) are never rewritten
+      for (const [k, v] of Object.entries(vals)) {
+        const before = k === 'links' ? (original.links || []) : (original[k] ?? (k === 'stage' ? 1 : ''));
+        if (isNew ? (v !== '' && !(Array.isArray(v) && !v.length)) : JSON.stringify(v) !== JSON.stringify(before)) event[k] = v;
+      }
+      if (isNew && !("stage" in event)) event.stage = vals.stage;
+      if (!isNew && !Object.keys(event).length) { msg('ed-ok', 'No changes to save.'); return; }
+      const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; msg('ed-ok', 'Saving…');
+      try {
+        const r = await call('save', { id: isNew ? null : p.id, event });
+        renderProgs(r.programs); fresh = { ...(fresh || {}), programs: r.programs };
+        show(`<div class="prog-dialog-head"><h2 id="ed-title">Saved</h2></div>
+          <p>${escapeText(r.program.title)} was ${r.action}. The list is updated now; the page's own copy can take a few minutes to catch up on other devices.</p>
+          <div class="ed-actions"><button class="primary" type="button" id="ed-done">Done</button></div>`);
+        edBody.querySelector('#ed-done').addEventListener('click', () => edDialog.close());
+      } catch (err) {
+        btn.disabled = false;
+        if (err.status === 401) { sessionStorage.removeItem('hubEditor'); session = null; loginView(() => formView(ev)); msg('ed-error', 'Your sign-in expired. Sign in again.'); }
+        else msg('ed-error', err.message);
+      }
+    });
+  }
+
+  async function start(id) {
+    if (!session) return loginView(() => start(id));
+    show('<p class="note" style="margin:0">Loading the latest version…</p>');
+    try {
+      fresh = await call('list');
+      session.admin = fresh.admin;
+      const ev = id ? fresh.programs.find(x => x.id === id) : null;
+      if (id && !ev) { renderProgs(fresh.programs); return show('<p>That event no longer exists. The list has been refreshed.</p>'); }
+      formView(ev);
+    } catch (err) {
+      if (err.status === 401) { sessionStorage.removeItem('hubEditor'); session = null; return loginView(() => start(id)); }
+      show(`<p class="ed-error">${escapeText(err.message)}</p>`);
+    }
+  }
+
+  addBtn.addEventListener('click', () => start(null));
+  progDialog.addEventListener('click', e => {
+    const b = e.target.closest('.ed-edit');
+    if (b) { progDialog.close(); start(b.dataset.id); }
+  });
+  edDialog.querySelector('.prog-dialog-close').addEventListener('click', () => edDialog.close());
+}
 
 // Spring recruitment timeline (temporary: banner disappears after hideAfter)
 const RECRUITMENT = {

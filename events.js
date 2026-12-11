@@ -1,16 +1,18 @@
 // STEP events, shared by two sites:
 //  - the internal resource hub (whartonstep.github.io/resourcehub)
 //  - the public events page (whartonstep.github.io), which loads this file from the hub
-// Edit events here, then push. Both sites update.
+// Events can be edited by hand here, or from the Edit button on the hub (the event editor Worker in editor/).
 //
 // Public page rules: it shows events with stage 3 or higher that have a date, unless public: false.
 // It never shows `note` or the stage bar. Links marked 'internal' as a third item stay on the hub only.
 
 const STAGES = ['Idea', 'Planning', 'Date set', 'Location set', 'Finalized'];
 const COMMITTEES = { ap: 'A&amp;P', social: 'Social', ce: 'CE', mentorship: 'Mentorship', marketing: 'Marketing', internal: 'Internal', directors: 'Directors' };
-// PROGRAMS is plain JSON (double quotes, no code) so the event editor can safely read and rewrite it.
+// PROGRAMS must stay STRICT JSON (double quotes, no trailing commas, no variables or code), because the event editor reads and rewrites it.
+// Each event has an `id`; keep it when editing by hand.
 const PROGRAMS = [
   {
+    "id": "2026-10-14-blackstone-office-hours",
     "title": "Blackstone Office Hours",
     "committee": "ap",
     "stage": 5,
@@ -24,6 +26,7 @@ const PROGRAMS = [
     "blurb": "RJ Sylak, a former Blackstone intern who received a return offer, will talk through his internship experience and how he approached BX recruiting. Bring questions!"
   },
   {
+    "id": "2026-10-14-introduction-to-service",
     "title": "Introduction to Service",
     "committee": "ce",
     "stage": 5,
@@ -36,6 +39,7 @@ const PROGRAMS = [
     "blurb": "Join STEP CE to learn about the many ways to get involved with Penn’s community. Hear from partner organizations including Civic House, Nonprofit Connect, the Netter Center, and CWiC, and discover on-campus service opportunities available!"
   },
   {
+    "id": "2026-10-22-fearless-in-pink",
     "title": "Fearless in Pink",
     "committee": "ce",
     "stage": 5,
@@ -49,6 +53,7 @@ const PROGRAMS = [
     "blurb": "Fearless in Pink brings together community, education, and celebration for Breast Cancer Awareness Month. The evening pairs games and a social atmosphere with a substantive women’s health seminar on breast cancer screening and prevention. Wear pink for bonus points! Open to the Wharton and broader Penn community."
   },
   {
+    "id": "2026-11-05-philly-trek-five-below",
     "title": "Philly Trek: Five Below",
     "committee": "ap",
     "stage": 5,
@@ -68,6 +73,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2026-11-06-philly-trek-touchpoint",
     "title": "Philly Trek: TouchPoint",
     "committee": "ap",
     "stage": 5,
@@ -87,6 +93,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2026-11-06-philly-connections",
     "title": "Philly Connections",
     "committee": "social",
     "stage": 5,
@@ -107,6 +114,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2026-10-16-citi-banking-breakfast",
     "title": "Citi Banking Breakfast",
     "committee": "ap",
     "stage": 5,
@@ -120,6 +128,7 @@ const PROGRAMS = [
     "blurb": "Join first- and second-year analysts and the Citi recruiting team over a catered breakfast."
   },
   {
+    "id": "2026-11-18-first-year-summer-panel",
     "title": "First-Year Summer Panel",
     "committee": "ap",
     "stage": 5,
@@ -137,6 +146,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2026-11-17-explore-and-apply-crafting-your-wharton-journey",
     "title": "Explore & Apply: Crafting Your Wharton Journey",
     "committee": "ce",
     "stage": 5,
@@ -160,6 +170,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "undated-research-symposium",
     "title": "Research Symposium",
     "committee": "ap",
     "stage": 1,
@@ -167,6 +178,7 @@ const PROGRAMS = [
     "note": "Utsav asked A&P to run it. Moved to next semester."
   },
   {
+    "id": "undated-philly-trek-five-below-rescheduled",
     "title": "Philly Trek: Five Below (rescheduled)",
     "committee": "ap",
     "stage": 2,
@@ -178,6 +190,7 @@ const PROGRAMS = [
     "why": "See how a fast-growing public company picks products and decides where to grow"
   },
   {
+    "id": "2026-11-16-professional-dining-101",
     "title": "Professional Dining 101",
     "committee": "ap",
     "stage": 5,
@@ -201,6 +214,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2026-12-04-day-of-service",
     "title": "Day of Service",
     "committee": "ce",
     "stage": 5,
@@ -224,6 +238,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2026-11-14-hoco-alumni-brunch",
     "title": "Hoco Alumni Brunch",
     "committee": "mentorship",
     "stage": 5,
@@ -244,6 +259,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2026-12-05-winter-whartonland",
     "title": "Winter Whartonland",
     "committee": "social",
     "stage": 5,
@@ -261,6 +277,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2027-01-19-next-gen-interview-confidence-lab",
     "title": "Next Gen: Interview Confidence Lab",
     "committee": "ap",
     "stage": 3,
@@ -284,6 +301,7 @@ const PROGRAMS = [
     ]
   },
   {
+    "id": "2027-01-22-welcome-back-kickoff-meeting",
     "title": "Welcome Back Kickoff Meeting",
     "committee": "internal",
     "stage": 3,
@@ -298,6 +316,7 @@ const PROGRAMS = [
     "blurb": "Welcome back! Join all of STEP, including the directors, for our spring kickoff meeting on Friday, January 22, from 11:30 AM to 1 PM. We’ll cover SP27 goals, expectations, recruitment, and more. Attendance is required for everyone in STEP (except those abroad), and there is no registration. Just show up and fill out the attendance form there. The room is still to be determined and will be announced soon."
   },
   {
+    "id": "undated-senior-tech-tutoring",
     "title": "Senior Tech Tutoring",
     "committee": "ce",
     "stage": 1,
