@@ -109,6 +109,12 @@ async function alertOwner(env, subject, text) {
 // ---- request handling ----
 
 export default {
+  // Yearly reminder (cron in wrangler.jsonc): the GitHub token expires about Dec 11, 2027
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(alertOwner(env, 'Renew the hub editor GitHub token (expires about Dec 11)',
+      "The GitHub token behind the STEP hub event editor expires around Dec 11, 2027. After it expires, board members' edits stop saving.\n\nTo renew: make a new fine-grained token (only the resourcehub repo, Contents: read and write), then from the editor/ folder run: npx wrangler secret put GITHUB_TOKEN\n\nSteps are in editor/README.md. If you renewed it already, you can ignore this."));
+  },
+
   async fetch(request, env, ctx) {
     const headers = cors(request.headers.get('Origin'), env);
     if (!headers) return json({ error: 'Not allowed.' }, 403, {});

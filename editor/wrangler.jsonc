@@ -10,6 +10,9 @@
     { "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
   ],
 
+  // Yearly reminder email on Nov 11 at 14:00 UTC to renew the GitHub token (it expires about Dec 11, 2027). Free on the Workers Free plan.
+  "triggers": { "crons": ["0 14 11 11 *"] },
+
   "vars": {
     // Only the hub (and a local copy for testing) can call the editor
     "ALLOWED_ORIGINS": "https://whartonstep.github.io,http://localhost:8765",

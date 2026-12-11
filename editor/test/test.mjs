@@ -147,6 +147,15 @@ await t('hand-broken file: save refuses and does not write', async () => {
 });
 
 
+await t('yearly cron sends the token-renewal reminder', async () => {
+  const sent = []; const real = globalThis.fetch;
+  globalThis.fetch = async (u, init) => { sent.push({ u: String(u), body: JSON.parse(init.body) }); return new Response('{}'); };
+  await worker.scheduled({}, { ...env, RESEND_API_KEY: 'k', ALERT_EMAIL: 'me@example.com' }, { waitUntil: p => p });
+  await new Promise(r => setTimeout(r, 20));
+  globalThis.fetch = real;
+  assert.equal(sent.length, 1); assert.match(sent[0].u, /resend\.com\/emails/); assert.deepEqual(sent[0].body.to, ['me@example.com']); assert.match(sent[0].body.subject, /Renew/);
+});
+
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40)]);
 const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]);
 const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.alloc(20)]);
