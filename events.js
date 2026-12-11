@@ -339,6 +339,10 @@ const PROGRAMS = [
         "fun event",
         "https://www.linkedin.com/in/nicolasdorazio"
       ]
+    ],
+    "image": [
+      "images/20270213_internal_testing123.webp",
+      "Red test flyer with white text"
     ]
   }
 ];
