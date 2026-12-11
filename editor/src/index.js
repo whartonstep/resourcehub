@@ -2,7 +2,7 @@
 // Signed-in board members add or edit events from the hub; this Worker validates the change and commits it to
 // events.js on GitHub. Setup steps are in editor/README.md.
 
-import { EditError, parseFile, serialize, upsert, removeEvent } from './events.js';
+import { EditError, parseFile, serialize, upsert, removeEvent, sniffImage, cleanAlt, flyerPath, setImage, MAX_FLYER_BYTES } from './events.js';
 
 const FILE = 'events.js';
 const MSG_PREFIX = 'Event editor';
@@ -147,6 +147,39 @@ export default {
           ctx.waitUntil(alertOwner(env, `Hub event ${result.action}: ${result.program.title}`,
             `${user.name} ${result.action} "${result.program.title}" (${result.program.when || 'no date'}) on the hub.\n\nSee the commit history for ${env.REPO} (${FILE}) for the exact change. Undo it from the editor if it's wrong.`));
           return json({ ok: true, action: result.action, program: result.program, programs: result.programs }, 200, headers);
+        }
+
+        // Flyer upload: the image goes to images/ (named from the event, never from the uploader), then the event points at it
+        case 'flyer': {
+          const id = typeof body.id === 'string' ? body.id : '';
+          const alt = cleanAlt(body.alt);
+          if (typeof body.image !== 'string' || body.image.length > MAX_FLYER_BYTES * 1.4) throw new EditError('That image is too large. Use one under 1.5 MB.');
+          let bytes;
+          try { bytes = Uint8Array.from(atob(body.image), c => c.charCodeAt(0)); } catch (e) { throw new EditError('That image could not be read.'); }
+          if (bytes.length > MAX_FLYER_BYTES) throw new EditError('That image is too large. Use one under 1.5 MB.');
+          const ext = sniffImage(bytes);
+          if (!ext) throw new EditError('Only PNG, JPG, or WebP images are allowed.');
+
+          const { text } = await readFile(env);
+          const ev = parseFile(text).programs.find(p => p.id === id);
+          if (!ev) throw new EditError('That event no longer exists. Reload the page.');
+          const path = flyerPath(ev, ext);
+
+          // Replacing a flyer at the same path needs the old file's sha
+          const existing = await gh(env, `contents/${path}?ref=${encodeURIComponent(env.BRANCH)}`);
+          const sha = existing.ok ? (await existing.json()).sha : undefined;
+          const put = await gh(env, `contents/${path}`, {
+            method: 'PUT',
+            body: JSON.stringify({ message: `${MSG_PREFIX} (${user.name}): flyer for "${ev.title}"`, content: body.image, branch: env.BRANCH, ...(sha ? { sha } : {}) })
+          });
+          if (!put.ok) throw new Error('GitHub image write failed: ' + put.status);
+
+          const result = await commitChange(env,
+            ({ programs }) => setImage(programs, id, path, alt),
+            r => `${MSG_PREFIX} (${user.name}): flyer added to "${r.program.title}"`);
+          ctx.waitUntil(alertOwner(env, `Hub flyer uploaded: ${result.program.title}`,
+            `${user.name} uploaded a flyer for "${result.program.title}".\n\nSee it: ${(env.HUB_URL || '').replace(/\/?$/, '/')}${path}\n\nTo remove it, ask Claude Code to delete ${path} and the event's image.`));
+          return json({ ok: true, action: 'flyer', program: result.program, programs: result.programs }, 200, headers);
         }
 
         case 'delete': {

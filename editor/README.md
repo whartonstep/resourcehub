@@ -12,7 +12,8 @@ Runs on Cloudflare's Workers Free plan and GitHub. No AI and no API calls, so no
 
 - **Everyone signed in:** add events, edit title, committee, stage, date, when, who, where, what, why, details, short note, and up to 4 links (https only).
 - **Admins only** (`ADMINS` in `wrangler.jsonc`): delete an event, and undo the last change. Undo only works if the latest commit to `events.js` was made by the editor, so it never undoes a hand-made commit.
-- **Nobody via the editor:** images/flyers, the public flag, any other file. Those stay in Git.
+- **Flyers:** a signed-in member can attach one flyer per event (PNG, JPG or WebP; the page shrinks it first, max 1.5 MB). The Worker checks the file's real type (no SVG/GIF), names it `YYYYMMDD_committee_event-title.ext` itself, saves it in `images/`, and requires a short description for screen readers. A new upload replaces the old one. To remove a flyer, ask Claude Code.
+- **Nobody via the editor:** the public flag and any other file. Those stay in Git.
 - Text can't contain `<` or `>`; links must be `https://` with no spaces or quotes; dates must be real. Anything else is refused with a message.
 - Every save is a Git commit named `Event editor (Name): edited "Title"`, so `git log events.js` is the edit log.
 
@@ -68,7 +69,8 @@ Still allowed, but keep `PROGRAMS` **strict JSON** (double quotes, no trailing c
 
 - Only the hub's address (and `localhost:8765` for testing) can call the Worker.
 - At most 10 requests a minute per IP, which also slows password guessing. Use long passwords.
-- Passwords live in a Cloudflare secret and are compared in constant time. A browser tab keeps the sign-in only until it closes.
+- Passwords live in a Cloudflare secret and are compared in constant time.
+- **Signed-in state:** while signed in, a red "Editor mode" bar shows across the top of the hub with a Sign out button. The sign-in lives only in that browser tab (closing the tab signs out, a reload keeps it) and also expires after 30 minutes without using the editor. Changing someone's password in the `EDITORS` secret signs them out on their next action.
 - Cohort members don't need the password; only people you give one to.
 
 ## Tests

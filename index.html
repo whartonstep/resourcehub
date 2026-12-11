@@ -120,6 +120,10 @@
     .rt-list li:last-child { border-bottom: none; }
     .rt-list .rt-when { font-weight: 700; color: #185FA5; font-size: 13px; }
     .rt-list .rt-past { opacity: 0.5; }
+    .ed-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: #990000; color: #fff; font-size: 14px; padding: 7px 14px; display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+    .ed-bar[hidden] { display: none; }
+    .ed-bar button { background: #fff; color: #990000; border: none; border-radius: 999px; padding: 4px 12px; font: 700 12px/1 inherit; font-family: inherit; cursor: pointer; }
+    body.ed-signed-in { padding-top: 64px; }
     .ed-add { margin-top: 10px; background: none; border: 1px dashed #185FA5; color: #185FA5; border-radius: 7px; padding: 6px 10px; font: 700 13px/1 inherit; font-family: inherit; cursor: pointer; width: 100%; }
     .ed-add:hover { background: #f4f7fb; }
     .ed-edit { background: none; border: 1px solid #185FA5; color: #185FA5; border-radius: 999px; padding: 5px 12px; font: 700 13px/1 inherit; font-family: inherit; cursor: pointer; margin-top: 12px; }
@@ -203,6 +207,7 @@
   </style>
 </head>
 <body>
+<div class="ed-bar" id="ed-bar" hidden><span id="ed-bar-text"></span><button type="button" id="ed-bar-out">Sign out</button></div>
 
 <img class="logo" src="images/step-logo.jpg" alt="Wharton, University of Pennsylvania – STEP: Successful Transition and Empowerment Program" />
 <h1>STEP Internal Resource Hub</h1>
@@ -573,7 +578,20 @@ if (CONFIG.editorUrl) {
   const addBtn = document.getElementById('ed-add');
   addBtn.hidden = false;
   let session = null;           // { name, password, admin } kept for this browser tab only
+  const IDLE_MS = 30 * 60 * 1000;   // signed out after 30 minutes without using the editor
   try { session = JSON.parse(sessionStorage.getItem('hubEditor')); } catch (e) {}
+  if (session && (!session.at || Date.now() - session.at > IDLE_MS)) { sessionStorage.removeItem('hubEditor'); session = null; }
+  const bar = document.getElementById('ed-bar');
+  function renderBar() {
+    bar.hidden = !session;
+    document.body.classList.toggle('ed-signed-in', !!session);
+    if (session) document.getElementById('ed-bar-text').textContent = `Editor mode: signed in as ${session.name}. Changes you make here go live.`;
+  }
+  const touch = () => { if (session) { session.at = Date.now(); sessionStorage.setItem('hubEditor', JSON.stringify(session)); } };
+  function signOut() { sessionStorage.removeItem('hubEditor'); session = null; renderBar(); }
+  document.getElementById('ed-bar-out').addEventListener('click', () => { signOut(); edDialog.close(); });
+  setInterval(() => { if (session && Date.now() - (session.at || 0) > IDLE_MS) signOut(); }, 30000);
+  renderBar();
   let fresh = null;             // latest { programs, committees } from the Worker
 
   const call = async (action, extra = {}) => {
@@ -582,6 +600,7 @@ if (CONFIG.editorUrl) {
       body: JSON.stringify({ name: session && session.name, password: session && session.password, action, ...extra })
     });
     const data = await r.json().catch(() => ({ error: 'Something went wrong. Try again.' }));
+    if (r.ok) touch();
     if (!r.ok) { const e = new Error(data.error || 'Something went wrong.'); e.status = r.status; throw e; }
     return data;
   };
@@ -604,10 +623,25 @@ if (CONFIG.editorUrl) {
       try {
         const r = await call('login');
         session = { name: r.name, password: session.password, admin: r.admin };
-        sessionStorage.setItem('hubEditor', JSON.stringify(session));
+        touch(); renderBar();
         next();
-      } catch (err) { session = null; btn.disabled = false; msg('ed-error', err.message); }
+      } catch (err) { session = null; renderBar(); btn.disabled = false; msg('ed-error', err.message); }
     });
+  }
+
+  // Shrink a picked flyer in the browser (max 1600 px on the long side, under ~1.4 MB) and return base64 without the data: prefix
+  async function prepareFlyer(file) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Flyers must be PNG, JPG or WebP images.');
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.88, 0.75, 0.6, 0.45]) {
+      const blob = await new Promise(res => c.toBlob(res, 'image/webp', q));
+      if (blob && blob.type === 'image/webp' && blob.size <= 1400 * 1024) return await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+    }
+    throw new Error('That image is still too large after shrinking. Try a smaller one.');
   }
 
   const stageLabels = STAGES.map((s, i) => `${i + 1} · ${s}`);
@@ -637,6 +671,9 @@ if (CONFIG.editorUrl) {
         ${field('f-note', 'Short note on the list', original.note, { area: 2, max: 400, hint: '(plain text; links go below)' })}
         <label>Links <span class="ed-hint">(https:// only; tick “hub only” to hide from non-board pages)</span></label>
         ${links.map((l, i) => `<div class="ed-link"><input type="text" data-k="label" placeholder="Label" value="${escapeText(l[0])}" aria-label="Link ${i + 1} label"><input type="text" data-k="url" placeholder="https://…" value="${escapeText(l[1])}" aria-label="Link ${i + 1} address"><span><input type="checkbox" data-k="internal"${l[2] === 'internal' ? ' checked' : ''}> hub only</span></div>`).join('')}
+        <label for="f-flyer">Flyer <span class="ed-hint">${p.image ? '(already has one; choosing a file replaces it)' : '(optional; PNG, JPG or WebP, shrunk automatically)'}</span></label>
+        <input type="file" id="f-flyer" accept="image/png,image/jpeg,image/webp">
+        ${field('f-alt', 'Describe the flyer', p.image ? p.image[1] : '', { area: 2, max: 300, hint: '(one or two sentences for screen readers; required with a flyer)' })}
         <div class="ed-msg"></div>
         <div class="ed-actions">
           <button class="primary" type="submit">${isNew ? 'Add event' : 'Save changes'}</button>
@@ -656,7 +693,7 @@ if (CONFIG.editorUrl) {
         blurb: $('f-blurb').value, note: $('f-note').value, links };
     };
     $('ed-cancel').addEventListener('click', () => edDialog.close());
-    $('ed-signout').addEventListener('click', e => { e.preventDefault(); sessionStorage.removeItem('hubEditor'); session = null; edDialog.close(); });
+    $('ed-signout').addEventListener('click', e => { e.preventDefault(); signOut(); edDialog.close(); });
     const undo = $('ed-undo');
     if (undo) undo.addEventListener('click', async e => {
       e.preventDefault();
@@ -679,18 +716,29 @@ if (CONFIG.editorUrl) {
         if (isNew ? (v !== '' && !(Array.isArray(v) && !v.length)) : JSON.stringify(v) !== JSON.stringify(before)) event[k] = v;
       }
       if (isNew && !("stage" in event)) event.stage = vals.stage;
-      if (!isNew && !Object.keys(event).length) { msg('ed-ok', 'No changes to save.'); return; }
+      const flyerFile = $('f-flyer').files[0]; const alt = $('f-alt').value.trim();
+      if (flyerFile && !alt) { msg('ed-error', 'Describe the flyer in a sentence or two (it helps people using screen readers).'); return; }
+      if (!isNew && !Object.keys(event).length && !flyerFile) { msg('ed-ok', 'No changes to save.'); return; }
       const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; msg('ed-ok', 'Saving…');
       try {
-        const r = await call('save', { id: isNew ? null : p.id, event });
-        renderProgs(r.programs); fresh = { ...(fresh || {}), programs: r.programs };
-        show(`<div class="prog-dialog-head"><h2 id="ed-title">Saved</h2></div>
-          <p>${escapeText(r.program.title)} was ${r.action}. The list is updated now; the page's own copy can take a few minutes to catch up on other devices.</p>
+        let flyerData = null;
+        if (flyerFile) { msg('ed-ok', 'Preparing the flyer…'); flyerData = await prepareFlyer(flyerFile); }
+        let r = null; let flyerError = '';
+        if (isNew || Object.keys(event).length) r = await call('save', { id: isNew ? null : p.id, event });
+        if (r) { renderProgs(r.programs); fresh = { ...(fresh || {}), programs: r.programs }; }
+        if (flyerData) {
+          msg('ed-ok', 'Uploading the flyer…');
+          try { const f = await call('flyer', { id: r ? r.program.id : p.id, alt, image: flyerData }); renderProgs(f.programs); fresh = { ...(fresh || {}), programs: f.programs }; r = r ? { ...r, program: f.program } : { ...f, action: 'updated' }; }
+          catch (fe) { flyerError = fe.message; }
+        }
+        show(`<div class="prog-dialog-head"><h2 id="ed-title">${flyerError ? 'Saved, but the flyer failed' : 'Saved'}</h2></div>
+          <p>${escapeText(r ? r.program.title : p.title)} was ${r ? r.action : 'updated'}. ${flyerError ? '' : 'The list is updated now; the page\'s own copy (and the flyer image) can take a few minutes to show on other devices.'}</p>
+          ${flyerError ? `<div class="ed-error">${escapeText(flyerError)}. The rest of your changes were saved. Open the event and try the flyer again.</div>` : ''}
           <div class="ed-actions"><button class="primary" type="button" id="ed-done">Done</button></div>`);
         edBody.querySelector('#ed-done').addEventListener('click', () => edDialog.close());
       } catch (err) {
         btn.disabled = false;
-        if (err.status === 401) { sessionStorage.removeItem('hubEditor'); session = null; loginView(() => formView(ev)); msg('ed-error', 'Your sign-in expired. Sign in again.'); }
+        if (err.status === 401) { signOut(); loginView(() => formView(ev)); msg('ed-error', 'Your sign-in expired. Sign in again.'); }
         else msg('ed-error', err.message);
       }
     });
@@ -706,7 +754,7 @@ if (CONFIG.editorUrl) {
       if (id && !ev) { renderProgs(fresh.programs); return show('<p>That event no longer exists. The list has been refreshed.</p>'); }
       formView(ev);
     } catch (err) {
-      if (err.status === 401) { sessionStorage.removeItem('hubEditor'); session = null; return loginView(() => start(id)); }
+      if (err.status === 401) { signOut(); return loginView(() => start(id)); }
       show(`<p class="ed-error">${escapeText(err.message)}</p>`);
     }
   }

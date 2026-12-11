@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import worker from '../src/index.js';
-import { parseFile, serialize, upsert, cleanLinks, cleanDate, validateFields } from '../src/events.js';
+import { parseFile, serialize, upsert, cleanLinks, cleanDate, validateFields, sniffImage, flyerPath, setImage } from '../src/events.js';
 
 const live = fs.readFileSync(new URL('../../events.js', import.meta.url), 'utf8');
 let passed = 0;
@@ -65,8 +65,8 @@ const env = {
   AUTH_LIMITER: { limit: async () => ({ success: true }) }
 };
 const ctx = { waitUntil: p => p };
-let file, sha, commits, conflictOnce, writes;
-const reset = () => { file = live; sha = 's1'; commits = [{ sha: 'c2', commit: { message: 'Event editor (Jane): added "X"' } }, { sha: 'c1', commit: { message: 'older' } }]; conflictOnce = false; writes = []; };
+let file, sha, commits, conflictOnce, writes, images;
+const reset = () => { file = live; sha = 's1'; commits = [{ sha: 'c2', commit: { message: 'Event editor (Jane): added "X"' } }, { sha: 'c1', commit: { message: 'older' } }]; conflictOnce = false; writes = []; images = {}; };
 const enc = s => Buffer.from(s, 'utf8').toString('base64');
 globalThis.fetch = async (url, init = {}) => {
   const u = new URL(url); const res = (o, s = 200) => new Response(JSON.stringify(o), { status: s });
@@ -78,6 +78,9 @@ globalThis.fetch = async (url, init = {}) => {
     if (conflictOnce) { conflictOnce = false; file = file + ''; sha = 's2'; return res({}, 409); }
     const b = JSON.parse(init.body); writes.push(b); file = Buffer.from(b.content, 'base64').toString('utf8'); sha = 'sNew'; return res({});
   }
+  const im = u.pathname.match(/\/contents\/(images\/.+)$/);
+  if (im && !init.method) return images[im[1]] ? res({ sha: 'imgsha' }) : res({}, 404);
+  if (im && init.method === 'PUT') { const b = JSON.parse(init.body); images[im[1]] = b; writes.push({ image: im[1], ...b }); return res({}); }
   if (u.pathname.endsWith('/commits')) return res(commits);
   return res({}, 404);
 };
@@ -142,5 +145,49 @@ await t('hand-broken file: save refuses and does not write', async () => {
   const r = await j(await call({ ...M, action: 'save', id: null, event: { title: 'Z', committee: 'ap' } }));
   assert.equal(r.status, 400); assert.equal(writes.length, 0);
 });
+
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40)]);
+const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]);
+const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.alloc(20)]);
+await t('sniffImage accepts png/jpg/webp only', () => {
+  assert.equal(sniffImage(PNG), 'png'); assert.equal(sniffImage(JPG), 'jpg'); assert.equal(sniffImage(WEBP), 'webp');
+  for (const bad of ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'GIF89a............', '<html><body>x</body></html>', 'MZ.............']) assert.equal(sniffImage(Buffer.from(bad)), null);
+});
+await t('flyer path follows YYYYMMDD_committee_title', () => {
+  assert.equal(flyerPath({ date: '2027-01-19', committee: 'ap', title: 'Next Gen: Interview Confidence Lab' }, 'png'), 'images/20270119_ap_next-gen-interview-confidence-lab.png');
+  assert.equal(flyerPath({ committee: 'ce', title: 'Spring Thing' }, 'webp'), 'images/tbd_ce_spring-thing.webp');
+});
+await t('setImage refuses odd paths', () => { for (const p of ['../x.png', 'images/a/b.png', 'images/x.svg', 'http://evil/x.png']) throwsEdit(() => setImage(programs, programs[0].id, p, 'alt')); });
+
+const kick = programs.find(p => p.title === 'Welcome Back Kickoff Meeting').id;
+await t('flyer upload: image committed under images/, event points at it', async () => {
+  reset();
+  const r = await j(await call({ ...M, action: 'flyer', id: kick, alt: 'Flyer for the kickoff', image: PNG.toString('base64') }));
+  assert.equal(r.status, 200);
+  const imgWrite = writes.find(w => w.image); assert.equal(imgWrite.image, 'images/20270122_internal_welcome-back-kickoff-meeting.png');
+  assert.match(imgWrite.message, /^Event editor \(Jane\): flyer for/);
+  assert.deepEqual(parseFile(file).programs.find(p => p.id === kick).image, ['images/20270122_internal_welcome-back-kickoff-meeting.png', 'Flyer for the kickoff']);
+});
+await t('flyer upload replaces an existing file using its sha', async () => {
+  reset(); images['images/20270122_internal_welcome-back-kickoff-meeting.png'] = {};
+  await call({ ...M, action: 'flyer', id: kick, alt: 'x', image: PNG.toString('base64') });
+  assert.equal(writes.find(w => w.image).sha, 'imgsha');
+});
+await t('flyer upload refuses svg/html/oversize/no alt/unknown event and writes nothing', async () => {
+  reset();
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>').toString('base64');
+  for (const body of [
+    { id: kick, alt: 'a', image: svg },
+    { id: kick, alt: 'a', image: Buffer.from('<html>').toString('base64') },
+    { id: kick, alt: 'a', image: Buffer.concat([PNG, Buffer.alloc(1600 * 1024)]).toString('base64') },
+    { id: kick, alt: '', image: PNG.toString('base64') },
+    { id: kick, alt: '<b>x</b>', image: PNG.toString('base64') },
+    { id: 'nope', alt: 'a', image: PNG.toString('base64') },
+    { id: kick, alt: 'a', image: '!!!not base64!!!' }
+  ]) assert.equal((await call({ ...M, action: 'flyer', ...body })).status, 400);
+  assert.equal(writes.length, 0);
+});
+await t('flyer upload needs a valid login', async () => { reset(); assert.equal((await call({ name: 'Jane', password: 'bad', action: 'flyer', id: kick, alt: 'a', image: PNG.toString('base64') })).status, 401); assert.equal(writes.length, 0); });
 
 console.log(`\n${passed} passed`);

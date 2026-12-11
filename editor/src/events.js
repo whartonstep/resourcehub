@@ -146,3 +146,37 @@ export function removeEvent(programs, id) {
   const list = programs.filter((_, k) => k !== i);
   return { programs: list, program: programs[i], action: 'deleted' };
 }
+
+// ---- flyers ----
+
+export const MAX_FLYER_BYTES = 1500 * 1024;
+
+// Identify the image by its first bytes, never by the name or type the uploader claims. SVG, GIF and anything else is refused.
+export function sniffImage(b) {
+  if (b.length > 12 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) return 'png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+  if (b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'webp';
+  return null;
+}
+
+export function cleanAlt(value) {
+  const v = cleanText('Flyer description', value, 300);
+  if (!v) throw new EditError('Describe the flyer in a sentence (for people using screen readers).');
+  return v;
+}
+
+// Same naming as the existing flyers: YYYYMMDD_committee_event-title
+export function flyerPath(program, ext) {
+  const day = program.date ? program.date.replace(/-/g, '') : 'tbd';
+  const name = slug(program.title).slice(0, 40).replace(/-$/, '') || 'event';
+  return `images/${day}_${program.committee}_${name}.${ext}`;
+}
+
+export function setImage(programs, id, path, alt) {
+  if (!/^images\/[a-z0-9_-]+\.(png|jpg|webp)$/.test(path)) throw new EditError('Bad image name.');
+  const i = programs.findIndex(p => p.id === id);
+  if (i < 0) throw new EditError('That event no longer exists. Reload the page.');
+  const list = programs.map(p => ({ ...p }));
+  list[i] = ordered({ ...list[i], image: [path, cleanAlt(alt)] });
+  return { programs: list, program: list[i], action: 'flyer added to' };
+}

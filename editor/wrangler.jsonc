@@ -14,6 +14,8 @@
     // Only the hub (and a local copy for testing) can call the editor
     "ALLOWED_ORIGINS": "https://whartonstep.github.io,http://localhost:8765",
     "REPO": "whartonstep/resourcehub",
+    // Used for the image link in alert emails
+    "HUB_URL": "https://whartonstep.github.io/resourcehub/",
     "BRANCH": "main",
     // Who may delete events and undo the last change (names must match the EDITORS secret)
     "ADMINS": "Nicolas"
