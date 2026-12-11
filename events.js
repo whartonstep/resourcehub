@@ -321,5 +321,24 @@ const PROGRAMS = [
     "committee": "ce",
     "stage": 1,
     "when": "Spring (maybe)"
+  },
+  {
+    "id": "2027-02-13-testing123",
+    "title": "testing123",
+    "committee": "internal",
+    "stage": 5,
+    "date": "2027-02-13",
+    "note": "fun event",
+    "who": "everyone",
+    "where": "tbd",
+    "what": "fun event",
+    "why": "fun event",
+    "blurb": "fun event",
+    "links": [
+      [
+        "fun event",
+        "https://www.linkedin.com/in/nicolasdorazio"
+      ]
+    ]
   }
 ];
