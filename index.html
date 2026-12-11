@@ -188,7 +188,7 @@
     <div class="cell-head">Next Townhall</div>
     <div class="cell-body">
       <div class="big" id="th-date">Sunday, October 11</div>
-      <div class="note" style="margin: 0;">6–7 pm, JMHH G65</div>
+      <div class="note" style="margin: 0;" id="th-time">6–7 pm, JMHH G65</div>
       <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSeljY7rWeOIIosYZ1IYS8RCz32ehosXUL8FWrbIsW9xqKMwNQ/viewform" target="_blank">Mark Attendance or Absence</a>
       <div class="row" style="margin-top: 8px; border-top: 1px solid #e8e8e8; padding-bottom: 0;"><a href="https://drive.google.com/drive/folders/1wpcBBNHoqvykUKHPQO1FVLBuyTNLfSep" target="_blank">Townhall slides</a><span class="meta">Google Drive folder</span></div>
     </div>
@@ -378,7 +378,11 @@ const CONFIG = {
   chatbotUrl: 'https://step-hub-bot.stepresourcehub.workers.dev'
 };
 
-const TOWNHALLS = ['2026-10-11', '2026-10-25', '2026-11-08', '2026-11-22', '2026-12-06'];
+const TOWNHALLS = [
+  ['2026-10-11', 'JMHH G65'], ['2026-10-25', 'JMHH G65'], ['2026-11-08', 'JMHH G65'], ['2026-11-22', 'JMHH G65'], ['2026-12-06', 'JMHH G65'],
+  ['2027-01-24', 'JMHH 250'], ['2027-02-07', 'JMHH 250'], ['2027-02-21', 'JMHH 250'], ['2027-03-14', 'JMHH 250'],
+  ['2027-03-28', 'JMHH 250'], ['2027-04-11', 'JMHH 250'], ['2027-04-25', 'JMHH 250']
+];
 
 // Items disappear the day after their due date. dueTime (optional, e.g. '11:59 pm') is added after the date
 const DUE = [
@@ -437,10 +441,12 @@ const FALLBACK_SCORES = {
 const now = new Date();
 
 // Next townhall: stays up until 7 pm the day of
-const next = TOWNHALLS.map(d => new Date(d + 'T19:00:00')).find(d => d > now);
+const nextTh = TOWNHALLS.find(t => new Date(t[0] + 'T19:00:00') > now);
+const next = nextTh && new Date(nextTh[0] + 'T19:00:00');
 document.getElementById('th-date').textContent = next
   ? next.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   : 'Spring schedule coming soon';
+if (nextTh) document.getElementById('th-time').textContent = '6–7 pm, ' + nextTh[1];
 
 // Due soon
 const dueList = document.getElementById('due-list');
