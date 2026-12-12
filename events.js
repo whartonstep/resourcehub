@@ -310,7 +310,7 @@ const PROGRAMS = [
     "date": "2027-01-22",
     "note": "Required for everyone in STEP (except those abroad). Room TBD, to be announced. No registration; just show up and fill out the attendance form there.",
     "who": "Everyone in STEP, directors included (except those abroad). Required.",
-    "where": "TBD, to be announced",
+    "where": "TBA",
     "what": "The spring kickoff meeting, focused on SP27 goals, expectations, recruitment, and more",
     "why": "Start the semester together and get everyone on the same page",
     "blurb": "Welcome back! Join all of STEP, including the directors, for our spring kickoff meeting on Friday, January 22, from 11:30 AM to 1 PM. We’ll cover SP27 goals, expectations, recruitment, and more. Attendance is required for everyone in STEP (except those abroad), and there is no registration. Just show up and fill out the attendance form there. The room is still to be determined and will be announced soon."
