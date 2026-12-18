@@ -304,7 +304,7 @@ const PROGRAMS = [
     "id": "2027-01-22-welcome-back-kickoff-meeting",
     "title": "Welcome Back Kickoff Meeting",
     "committee": "internal",
-    "stage": 4,
+    "stage": 5,
     "public": false,
     "when": "Fri, Jan 22, 11:30 am–1 pm",
     "date": "2027-01-22",
@@ -313,7 +313,7 @@ const PROGRAMS = [
     "where": "JMHH G60",
     "what": "The spring kickoff meeting, focused on SP27 goals, expectations, recruitment, and more",
     "why": "Start the semester together and get everyone on the same page",
-    "blurb": "Welcome back! Join all of STEP, including the directors, for our spring kickoff meeting on Friday, January 22, from 11:30 AM to 1 PM. We’ll cover SP27 goals, expectations, recruitment, and more. Attendance is required for everyone in STEP (except those abroad), and there is no registration. Just show up and fill out the attendance form there. It’s in JMHH G60."
+    "blurb": "Welcome back! Join all of STEP, including the directors, for our spring kickoff meeting on Friday, January 22, from 11:30 AM to 1 PM. We’ll cover SP27 goals, expectations, recruitment, and more. Attendance is required for everyone in STEP (except those abroad), and there is no registration. Just show up and fill out the attendance form there."
   },
   {
     "id": "undated-senior-tech-tutoring",
