@@ -113,8 +113,11 @@
 
     .rt-banner { max-width: 1280px; margin: 0 auto 16px; background: #eef4fb; border: 1px solid #B5D4F4; border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
     .rt-banner[hidden] { display: none; }
-    .rt-banner button { background: #0C447C; color: #fff; border: none; border-radius: 999px; padding: 7px 14px; font: 700 13px/1 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
-    .rt-banner button:hover { background: #185FA5; }
+    .rt-banner button, .rt-banner a { background: #0C447C; color: #fff; border: none; border-radius: 999px; padding: 7px 14px; font: 700 13px/1 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; text-decoration: none; }
+    .rt-banner button:hover, .rt-banner a:hover { background: #185FA5; color: #fff; }
+    .rt-banner a.ghost { background: #fff; color: #0C447C; box-shadow: inset 0 0 0 1px #0C447C; }
+    .rt-banner a.ghost:hover { background: #dcebfa; color: #0C447C; }
+    .nl-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .rt-list { list-style: none; margin: 0; padding: 0; }
     .rt-list li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid #e8e8e8; }
     .rt-list li:last-child { border-bottom: none; }
@@ -212,6 +215,14 @@
 <img class="logo" src="images/step-logo.jpg" alt="Wharton, University of Pennsylvania – STEP: Successful Transition and Empowerment Program" />
 <h1>STEP Internal Resource Hub</h1>
 <p class="subtitle">Links, Deadlines, &amp; Cohort Standings</p>
+
+<div class="rt-banner">
+  <span><strong>Weekly newsletters</strong>: what's new on this hub, one issue a week.</span>
+  <span class="nl-links">
+    <a href="https://whartonstep.github.io/newsletter/leadership/" target="_blank">Leadership newsletter</a>
+    <a class="ghost" href="https://whartonstep.github.io/newsletter/" target="_blank">First-years' newsletter</a>
+  </span>
+</div>
 
 <div class="rt-banner" id="rt-banner" hidden>
   <span><strong>Spring recruitment timeline</strong>: key dates from January through April.</span>

@@ -1,9 +1,8 @@
-// STEP events, shared by two sites:
-//  - the internal resource hub (whartonstep.github.io/resourcehub)
-//  - the public events page (whartonstep.github.io), which loads this file from the hub
+// STEP events for the internal resource hub (whartonstep.github.io/resourcehub).
+// A public events page used to load this file too; it was taken down on Dec 20, 2026 (repo: whartonstep/outdated-fy-events-page, private).
 // Events can be edited by hand here, or from the Edit button on the hub (the event editor Worker in editor/).
 //
-// Public page rules: it shows events with stage 3 or higher that have a date, unless public: false.
+// Public page rules (only matter if that page comes back): it shows events with stage 3 or higher that have a date, unless public: false.
 // It never shows `note` or the stage bar. Links marked 'internal' as a third item stay on the hub only.
 
 const STAGES = ['Idea', 'Planning', 'Date set', 'Location set', 'Finalized'];

@@ -4,7 +4,7 @@ A one-page site for STEP's internal members: E/CDs, committee members, and the b
 
 The site is plain HTML hosted on GitHub Pages. There's no build step: edit, commit, and push to `main`, and the live site updates in a minute or two. Committees also commit here through the event editor, so pull before you edit.
 
-`events.js` can also feed a public events page at whartonstep.github.io (repo: `whartonstep/whartonstep.github.io`), which loads it from this site. That page's GitHub Pages was turned off on Dec 11, 2026. The repo still exists, so publishing it again (Settings → Pages → `main`, root) brings it back with no other changes.
+`events.js` used to also feed a public events page, which loaded it from this site. That page was taken down on Dec 20, 2026, and the First-Years' Newsletter (`whartonstep/newsletter`) replaces it. Its repo is kept for reference as `whartonstep/outdated-fy-events-page` (formerly `whartonstep.github.io`, then `fy-events`). It's private, so bringing the page back means making the repo public again and then publishing it (Settings → Pages → `main`, root).
 
 ## What's in the repo
 
@@ -94,7 +94,7 @@ A temporary banner at the top with a "See timeline" pop-up. Each item has `when`
 
 ### Other sections
 
-Run an Event, Pod Hangouts, Files and Feedback, and Promote It are plain HTML higher up in `index.html`. Edit the links there directly. "Suggested events to take your pod to" is a link to a Google Sheet, so update the sheet, not the code.
+Run an Event, Pod Hangouts, Files and Feedback, and Promote It are plain HTML higher up in `index.html`. Edit the links there directly. So is the "Weekly newsletters" banner right under the subtitle, which links to the Leadership and First-Years' newsletters (repo: `whartonstep/newsletter`). "Suggested events to take your pod to" is a link to a Google Sheet, so update the sheet, not the code.
 
 ## Previewing changes
 
