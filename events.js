@@ -307,12 +307,12 @@ const PROGRAMS = [
     "public": false,
     "when": "Fri, Jan 22, 11:30 am–1 pm",
     "date": "2027-01-22",
-    "note": "Required for everyone in STEP (except those abroad). JMHH G60. No registration; just show up and fill out the attendance form there.",
+    "note": "Required for everyone in STEP (except those abroad). JMHH G60. Lunch catered by Pattaya. No registration; just show up and fill out the attendance form there.",
     "who": "Everyone in STEP, directors included (except those abroad). Required.",
     "where": "JMHH G60",
     "what": "The spring kickoff meeting, focused on SP27 goals, expectations, recruitment, and more",
     "why": "Start the semester together and get everyone on the same page",
-    "blurb": "Welcome back! Join all of STEP, including the directors, for our spring kickoff meeting on Friday, January 22, from 11:30 AM to 1 PM. We’ll cover SP27 goals, expectations, recruitment, and more. Attendance is required for everyone in STEP (except those abroad), and there is no registration. Just show up and fill out the attendance form there."
+    "blurb": "Welcome back! Join all of STEP, including the directors, for our spring kickoff meeting on Friday, January 22, from 11:30 AM to 1 PM. We’ll cover SP27 goals, expectations, recruitment, and more, and lunch will be catered by Pattaya. Attendance is required for everyone in STEP (except those abroad), and there is no registration. Just show up and fill out the attendance form there."
   },
   {
     "id": "undated-senior-tech-tutoring",
